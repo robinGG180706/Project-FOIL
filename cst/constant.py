@@ -1,0 +1,5 @@
+SEED = 42
+MOMENTUM = 0.9
+GAMMA = 0.95
+BATCH_SIZE = 128
+STEP_MAX = 25000 # see fig 1a
