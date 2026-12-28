@@ -6,6 +6,7 @@ import torchvision
 import torch.nn as nn
 import torch.nn.functional as F
 from torch.utils.data import DataLoader, random_split, Subset
+from cst.constant import *
 
 """
 Usage:
@@ -153,19 +154,6 @@ MODELS = {
     "mlp_1x512": lambda: MLP(num_hidden=1),
 }
 
-# Initial learning rates from Appendix A
-LEARNING_RATES = {
-    "inception": 0.1,
-    "inception_no_bn": 0.1,
-    "alexnet": 0.01,
-    "mlp_3x512": 0.01,
-    "mlp_1x512": 0.01,
-}
-
-MOMENTUM = 0.9       # from Appendix A
-WEIGHT_DECAY = 5e-4  # our choice (same as HW2): the paper does not give its value
-
-
 def get_model(name):
     """Create a new, untrained model from its name."""
     if name not in MODELS:
@@ -189,13 +177,6 @@ def count_parameters(model):
 
 
 if __name__ == "__main__":
-    PAPER_COUNTS = {  # Table 1
-        "inception": 1_649_402,
-        "inception_no_bn": 1_649_402,
-        "alexnet": 1_387_786,
-        "mlp_3x512": 1_735_178,
-        "mlp_1x512": 1_209_866,
-    }
     x = torch.randn(2, 3, 28, 28)
     for name, expected in PAPER_COUNTS.items():
         model = get_model(name)

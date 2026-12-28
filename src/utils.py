@@ -1,9 +1,7 @@
 ﻿import numpy as np
 import torch
 import matplotlib.pyplot as plt
-
-MAX_COLS = 5
-
+from cst.constant import *
 
 def print_images(data, n):
     """
