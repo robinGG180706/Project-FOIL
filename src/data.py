@@ -1,4 +1,5 @@
 import random
+import copy
 import numpy as np
 import torch
 import torchvision
@@ -31,9 +32,14 @@ def load_CIFAR(is_train):
     return data
 
 def pretreatment(data):
-    data.transform = torchvision.transforms.ToTensor()
-    data.transform = torchvision.transforms.CenterCrop(28)
-    data.transform = torchvision.transforms.Lambda(per_image_whitening)
+    """
+    Normalize like in the Annexe A
+    """
+    data.transform = torchvision.transforms.Compose([
+        torchvision.transforms.ToTensor(),
+        torchvision.transforms.CenterCrop(28),
+        torchvision.transforms.Lambda(per_image_whitening),
+    ])
     return data
 
 def per_image_whitening(x):
@@ -85,23 +91,28 @@ def randomize_pixels(data, ratio=1.0):
 
 def shuffled_pixels(data_train, data_test, ratio=1.0):
     """
-    Applies a single random pixel permutation, shared by every selected
-    image, to a random `ratio` fraction of the images in `data`, keeping
-    the true label unchanged. The remaining images keep their original
-    pixels. `ratio` must be between 0 and 1.
+    Applies a single random pixel permutation, shared between the train
+    and test sets, to a random `ratio` fraction of the images of each
+    set, keeping the true label unchanged. The remaining images keep
+    their original pixels. `ratio` must be between 0 and 1.
     """
     if not 0 <= ratio <= 1:
         raise ValueError("ratio must be between 0 and 1")
 
-    n, h, w, c = data_train.data.shape
-    n_random = int(ratio * n)
-    idx = np.random.choice(n, size=n_random, replace=False)
-
+    n_train, h, w, c = data_train.data.shape
+    n_test, _, _, _ = data_test.data.shape
     perm = np.random.permutation(h * w)
-    flat = data_train.data[idx].reshape(n_random, h * w, c)
-    data_train.data[idx] = flat[:, perm, :].reshape(n_random, h, w, c)
-    flat = data_test.data[idx].reshape(n_random, h * w, c)
-    data_test.data[idx] = flat[:, perm, :].reshape(n_random, h, w, c)
+
+    n_random_train = int(ratio * n_train)
+    idx_train = np.random.choice(n_train, size=n_random_train, replace=False)
+    flat = data_train.data[idx_train].reshape(n_random_train, h * w, c)
+    data_train.data[idx_train] = flat[:, perm, :].reshape(n_random_train, h, w, c)
+
+    n_random_test = int(ratio * n_test)
+    idx_test = np.random.choice(n_test, size=n_random_test, replace=False)
+    flat = data_test.data[idx_test].reshape(n_random_test, h * w, c)
+    data_test.data[idx_test] = flat[:, perm, :].reshape(n_random_test, h, w, c)
+
     return data_train, data_test
 
 def gaussian_noise(data, ratio=1.0):
@@ -127,13 +138,16 @@ def gaussian_noise(data, ratio=1.0):
 
 def config(data_train, data_test, configuration=0):
     """
-    Applies a specific configuration to the train and test data:
+    Applies a specific configuration to the train and test data
     0 - True labels
     1 - Random labels
     2 - Shuffled pixels
     3 - Random pixels
     4 - Gaussian noise 
     """
+    data_train = copy.deepcopy(data_train)
+    data_test = copy.deepcopy(data_test)
+
     # preprocess the data with the basics transformations
     data_train = pretreatment(data_train)
     data_test = pretreatment(data_test)
@@ -142,19 +156,19 @@ def config(data_train, data_test, configuration=0):
         case 0:
             return data_train, data_test
         case 1:
-            data_train = randomize_labels(data_train, ratio=0.1)
-            data_test = randomize_labels(data_test, ratio=0.1)
+            data_train = randomize_labels(data_train)
+            data_test = randomize_labels(data_test)
             return data_train, data_test
         case 2:
-            data_train, data_test = shuffled_pixels(data_train, data_test, ratio=0.1)
+            data_train, data_test = shuffled_pixels(data_train, data_test)
             return data_train, data_test
         case 3:
-            data_train = randomize_pixels(data_train, ratio=0.1)
-            data_test = randomize_pixels(data_test, ratio=0.1)
+            data_train = randomize_pixels(data_train)
+            data_test = randomize_pixels(data_test)
             return data_train, data_test
         case 4:
-            data_train = gaussian_noise(data_train, ratio=0.1)
-            data_test = gaussian_noise(data_test, ratio=0.1)
+            data_train = gaussian_noise(data_train)
+            data_test = gaussian_noise(data_test)
             return data_train, data_test
         case _:
             raise ValueError("number for configuration not in the range")
