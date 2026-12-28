@@ -9,8 +9,10 @@ from torch.utils.data import DataLoader, random_split, Subset
 
 """
 Usage:
-    from models import get_model
+    from models import get_model, get_optimizer, WEIGHT_DECAY
     model = get_model("inception").to(DEVICE)
+    optimizer = get_optimizer("inception", model)                             # no weight decay
+    optimizer = get_optimizer("inception", model, weight_decay=WEIGHT_DECAY)  # weight decay
 """
 
 def init_weights(module): # Xavier initialization
@@ -94,21 +96,13 @@ class SmallInception(nn.Module):
 # -------------------------------------------------------------------------- #
 #                                 ALEXNET                                    #
 # -------------------------------------------------------------------------- #
-class SmallAlexNet(nn.Module):
-    """Two (conv 5x5 -> max-pool 3x3 -> LRN) blocks, then 384, 192 and 10 units.
-
-    The paper does not give the number of filters. 64 and 64 is the choice that
-    gives exactly the parameter count of Table 1.
-    """
-
+class SmallAlexNet(nn.Module): # Two (conv 5x5 -> max-pool 3x3 -> LRN) blocks, then 384, 192 and 10 units.
     def __init__(self, num_classes=10):
         super().__init__()
         self.conv = nn.Sequential(
             nn.Conv2d(3, 64, kernel_size=5, padding=2),
             nn.ReLU(),
             nn.MaxPool2d(kernel_size=3, stride=2, padding=1),  # 28x28 -> 14x14
-            # LRN constants are not in the paper: these are the ones from
-            # TensorFlow's CIFAR10 tutorial (an assumption).
             nn.LocalResponseNorm(size=9, alpha=0.001, beta=0.75, k=1.0),
             nn.Conv2d(64, 64, kernel_size=5, padding=2),
             nn.ReLU(),
@@ -168,12 +162,25 @@ LEARNING_RATES = {
     "mlp_1x512": 0.01,
 }
 
+MOMENTUM = 0.9       # from Appendix A
+WEIGHT_DECAY = 5e-4  # our choice (same as HW2): the paper does not give its value
+
 
 def get_model(name):
     """Create a new, untrained model from its name."""
     if name not in MODELS:
         raise ValueError(f"Unknown model '{name}'. Choose from {list(MODELS)}")
     return MODELS[name]()
+
+
+def get_optimizer(name, model, weight_decay=0.0):
+    """SGD with the paper's settings. Weight decay is off by default.
+
+    Without weight decay: get_optimizer("inception", model)
+    With weight decay:    get_optimizer("inception", model, weight_decay=WEIGHT_DECAY)
+    """
+    return torch.optim.SGD(model.parameters(), lr=LEARNING_RATES[name],
+                           momentum=MOMENTUM, weight_decay=weight_decay)
 
 
 def count_parameters(model):
