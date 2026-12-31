@@ -137,7 +137,7 @@ def gaussian_noise(data, ratio=1.0):
     data.data[idx] = np.clip(noise, 0, 255).astype(data.data.dtype)
     return data
 
-def config(data_train, data_test, configuration=0):
+def config(data_train, data_test, configuration=0, ratio=1.0):
     """
     Applies a specific configuration to the train and test data
     0 - True labels
@@ -157,8 +157,8 @@ def config(data_train, data_test, configuration=0):
         case 0:
             return data_train, data_test
         case 1:
-            data_train = randomize_labels(data_train)
-            data_test = randomize_labels(data_test)
+            data_train = randomize_labels(data_train, ratio)
+            data_test = randomize_labels(data_test, ratio)
             return data_train, data_test
         case 2:
             data_train, data_test = shuffled_pixels(data_train, data_test)

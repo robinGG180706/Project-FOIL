@@ -4,7 +4,7 @@ MOMENTUM = 0.9
 GAMMA = 0.95
 BATCH_SIZE = 128
 NUM_TRAIN = 50000
-STEP_MAX = 25000 # see fig 1a
+STEP_MAX = 20000
 WEIGHT_DECAY = 5e-4 # our choice (same as HW2): the paper does not give its value
 PAPER_COUNTS = {  # Table 1
     "inception": 1_649_402,
