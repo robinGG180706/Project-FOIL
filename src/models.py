@@ -1,11 +1,5 @@
-from typing import Optional
-import random
-import numpy as np
 import torch
-import torchvision
 import torch.nn as nn
-import torch.nn.functional as F
-from torch.utils.data import DataLoader, random_split, Subset
 from cst.constant import *
 
 """
@@ -159,16 +153,6 @@ def get_model(name):
     if name not in MODELS:
         raise ValueError(f"Unknown model '{name}'. Choose from {list(MODELS)}")
     return MODELS[name]()
-
-
-def get_optimizer(name, model, weight_decay=0.0):
-    """SGD with the paper's settings. Weight decay is off by default.
-
-    Without weight decay: get_optimizer("inception", model)
-    With weight decay:    get_optimizer("inception", model, weight_decay=WEIGHT_DECAY)
-    """
-    return torch.optim.SGD(model.parameters(), lr=LEARNING_RATES[name],
-                           momentum=MOMENTUM, weight_decay=weight_decay)
 
 
 def count_parameters(model):
